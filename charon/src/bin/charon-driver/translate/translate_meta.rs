@@ -57,7 +57,13 @@ impl<'tcx> TranslateCtx<'tcx> {
                         let path: PathBuf = {
                             let mut normalized = PathBuf::new();
                             for comp in path.components() {
-                                for segment in comp.as_os_str().to_string_lossy().split("\\") {
+                                // Only a name may hold a `\`: a Windows path's prefix and root
+                                // stay whole, else `D:\x` would come back as the relative `D:x`.
+                                let std::path::Component::Normal(name) = comp else {
+                                    normalized.push(comp);
+                                    continue;
+                                };
+                                for segment in name.to_string_lossy().split("\\") {
                                     normalized.push(segment);
                                 }
                             }
