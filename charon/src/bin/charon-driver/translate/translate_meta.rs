@@ -14,6 +14,16 @@ use crate::hax;
 use crate::hax::{DefPathItem, SInto};
 use charon_lib::{ast::*, name_matcher::NamePattern};
 
+/// Spells `path` with `/` separators, so a file name, and every output that prints it, is the same
+/// on Windows as on Unix. Only Windows paths are rewritten, since a Unix file name may hold `\`.
+fn with_slashes(path: PathBuf) -> PathBuf {
+    if cfg!(windows) {
+        PathBuf::from(path.to_string_lossy().replace('\\', "/"))
+    } else {
+        path
+    }
+}
+
 // Spans
 impl<'tcx> TranslateCtx<'tcx> {
     /// Register a file if it is a "real" file and was not already registered
@@ -94,7 +104,7 @@ impl<'tcx> TranslateCtx<'tcx> {
                         } else {
                             path
                         };
-                        FileName::Local(path)
+                        FileName::Local(with_slashes(path))
                     }
                     None => {
                         // We use the virtual name because it is always available.
@@ -116,9 +126,9 @@ impl<'tcx> TranslateCtx<'tcx> {
                                 .into_iter()
                                 .chain(components_iter)
                                 .collect();
-                            FileName::Virtual(path_without_hash)
+                            FileName::Virtual(with_slashes(path_without_hash))
                         } else {
-                            FileName::Virtual(virtual_name.into())
+                            FileName::Virtual(with_slashes(virtual_name.into()))
                         }
                     }
                 }
